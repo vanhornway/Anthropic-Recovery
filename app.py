@@ -122,19 +122,19 @@ def scan_ticker(ticker, stored_events):
         if hist.empty or len(hist) < 200:
             return None, None
 
-        last_30 = hist.tail(30)
+        last_7 = hist.tail(7)
         current_price = hist["Close"].iloc[-1]
         ma_200 = hist["Close"].rolling(window=200).mean().iloc[-1]
 
         new_crash_events = []
-        for i in range(1, len(last_30)):
-            prev_close = last_30["Close"].iloc[i - 1]
-            day_close = last_30["Close"].iloc[i]
-            day_low = last_30["Low"].iloc[i]
+        for i in range(1, len(last_7)):
+            prev_close = last_7["Close"].iloc[i - 1]
+            day_close = last_7["Close"].iloc[i]
+            day_low = last_7["Low"].iloc[i]
             drop_pct = ((day_close - prev_close) / prev_close) * 100
 
             if drop_pct <= -10:
-                crash_date = last_30.index[i].strftime("%Y-%m-%d")
+                crash_date = last_7.index[i].strftime("%Y-%m-%d")
                 new_crash_events.append({
                     "crash_date": crash_date,
                     "crash_low": round(day_low, 2),

@@ -627,6 +627,14 @@ if st.session_state.scan_results:
     """, unsafe_allow_html=True)
 
     st.markdown('<div class="section-title green">🟢 ACTIVE BUY SIGNALS</div>', unsafe_allow_html=True)
+    st.markdown("""
+    <div style="color:#6b7280; font-size:0.75rem; margin:-0.5rem 0 0.75rem 0; line-height:1.4;">
+        Stocks that pass <strong>all 4 stages</strong>: (1) suffered a 10%+ single-day crash in the last 30 days, 
+        (2) held above the crash low for 5 consecutive trading sessions, 
+        (3) VIX is at 25 or higher indicating elevated market fear, and 
+        (4) current price is within 3% of the 200-day moving average. These are the strongest recovery candidates.
+    </div>
+    """, unsafe_allow_html=True)
 
     if results["signals"]:
         for s in results["signals"]:
@@ -656,6 +664,13 @@ if st.session_state.scan_results:
         """, unsafe_allow_html=True)
 
     st.markdown('<div class="section-title yellow">🟡 PENDING WATCHLIST</div>', unsafe_allow_html=True)
+    st.markdown("""
+    <div style="color:#6b7280; font-size:0.75rem; margin:-0.5rem 0 0.75rem 0; line-height:1.4;">
+        Stocks that had a 10%+ single-day crash but haven't met all conditions yet. 
+        They may still be building their 5-day stability floor, the VIX may be too low, 
+        or the price isn't close enough to the 200-day moving average. Watch these for potential upgrades to active signals.
+    </div>
+    """, unsafe_allow_html=True)
 
     if results["pending"]:
         for p in results["pending"]:
@@ -692,6 +707,13 @@ if st.session_state.scan_results:
         """, unsafe_allow_html=True)
 
     st.markdown('<div class="section-title purple">🔮 ALL-TIME HIGH — PULLBACK RISK</div>', unsafe_allow_html=True)
+    st.markdown("""
+    <div style="color:#6b7280; font-size:0.75rem; margin:-0.5rem 0 0.75rem 0; line-height:1.4;">
+        Stocks trading within 3% of their 52-week all-time high. When a stock is at peak levels, 
+        there's an increased chance of a pullback or correction. These are <strong>not</strong> buy signals — 
+        they're caution alerts. If a pullback does happen, they may move into the Buy Zone below.
+    </div>
+    """, unsafe_allow_html=True)
 
     if results.get("ath_near"):
         for a in results["ath_near"]:
@@ -717,6 +739,13 @@ if st.session_state.scan_results:
         """, unsafe_allow_html=True)
 
     st.markdown('<div class="section-title cyan">🎯 POST-PULLBACK BUY ZONE</div>', unsafe_allow_html=True)
+    st.markdown("""
+    <div style="color:#6b7280; font-size:0.75rem; margin:-0.5rem 0 0.75rem 0; line-height:1.4;">
+        Stocks that recently hit an all-time high and have since pulled back 5-15%, but are still trading 
+        <strong>above their 50-day moving average</strong>. This pattern suggests the pullback may be a healthy 
+        dip rather than a deeper decline — a potential buying opportunity before the stock resumes its uptrend.
+    </div>
+    """, unsafe_allow_html=True)
 
     if results.get("ath_buy_zone"):
         for b in results["ath_buy_zone"]:

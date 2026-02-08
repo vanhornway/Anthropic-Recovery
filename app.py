@@ -6,13 +6,32 @@ import os
 from datetime import datetime, timedelta
 import time
 
-TOP_50_SP500 = [
+TOP_SP500 = [
     "AAPL", "MSFT", "NVDA", "AMZN", "META", "GOOGL", "GOOG", "BRK-B",
     "LLY", "AVGO", "JPM", "TSLA", "UNH", "XOM", "V", "MA", "PG",
     "COST", "JNJ", "HD", "ABBV", "WMT", "NFLX", "BAC", "KO",
     "MRK", "CVX", "CRM", "AMD", "PEP", "LIN", "TMO", "ADBE",
     "ACN", "MCD", "CSCO", "ABT", "DHR", "TXN", "WFC", "PM",
-    "INTC", "CMCSA", "VZ", "NEE", "RTX", "ORCL", "IBM", "QCOM", "AMGN"
+    "INTC", "CMCSA", "VZ", "NEE", "RTX", "ORCL", "IBM", "QCOM", "AMGN",
+    "ISRG", "NOW", "GE", "INTU", "CAT", "BKNG", "AMAT", "T", "AXP",
+    "SPGI", "GS", "SYK", "BLK", "UBER", "MDLZ", "PLD", "SCHW", "LRCX",
+    "DE", "CB", "GILD", "MMC", "ADP", "CI", "BMY", "AMT", "VRTX",
+    "MO", "SO", "DUK", "REGN", "ICE", "CL", "SHW", "CME", "PYPL",
+    "PGR", "EOG", "BSX", "SNPS", "APD", "ZTS", "ITW", "CDNS", "NOC",
+    "FDX", "TGT", "WM", "CSX", "EMR", "MCK", "KLAC", "USB", "PNC",
+    "MAR", "GD", "SLB", "FCX", "AJG", "HCA", "WELL", "ROP", "AFL",
+    "GM", "TRV", "NSC", "ORLY", "OXY", "SPG", "FTNT", "DLR", "MNST",
+    "SRE", "PSA", "AEP", "D", "KMB", "CTAS", "HLT", "CARR", "O",
+    "MCHP", "BK", "KMI", "CCI", "TEL", "AIG", "PAYX", "MPC", "ALL",
+    "JCI", "A", "DHI", "CMG", "F", "EW", "LHX", "GIS", "COF",
+    "DOW", "IDXX", "OKE", "MSI", "NUE", "PCAR", "AZO", "EA", "BKR",
+    "STZ", "FAST", "CTSH", "PRU", "VRSK", "KDP", "PEG", "MSCI", "YUM",
+    "FANG", "COR", "XEL", "HES", "ED", "PCG", "WEC", "AWK", "EXC",
+    "GEHC", "OTIS", "DXCM", "DD", "CTVA", "HAL", "ACGL", "ON", "RMD",
+    "CDW", "BIIB", "MLM", "ANSS", "HPQ", "KEYS", "TTWO", "IFF", "DVN",
+    "PPG", "ROK", "WBD", "TDY", "TRGP", "VMC", "DOV", "GPN", "MPWR",
+    "CSGP", "MTD", "CPAY", "EFX", "FTV", "WAB", "CHD", "BR", "HPE",
+    "WST", "PHM", "IR", "ZBRA", "TYL", "STE", "BAX", "ES"
 ]
 
 DB_PATH = "recovery_bot.db"
@@ -181,8 +200,8 @@ def run_scan():
     if vix_error:
         errors.append(vix_error)
 
-    total = len(TOP_50_SP500)
-    for idx, ticker in enumerate(TOP_50_SP500):
+    total = len(TOP_SP500)
+    for idx, ticker in enumerate(TOP_SP500):
         progress = (idx + 1) / total
         progress_bar.progress(progress, text=f"Scanning {ticker}... ({idx + 1}/{total})")
         status_text.markdown(f"**Analyzing {ticker}**")
@@ -448,7 +467,7 @@ if st.session_state.scan_results:
     st.markdown(f"""
     <div class="info-bar">
         📊 Last scan: {st.session_state.last_scan} &nbsp;|&nbsp; 
-        Scanned: {len(TOP_50_SP500)} tickers
+        Scanned: {len(TOP_SP500)} tickers
     </div>
     """, unsafe_allow_html=True)
 
@@ -542,7 +561,7 @@ else:
     st.markdown("""
     <div style="text-align:center; color:#6b7280; padding:2rem 1rem; margin-top:1rem;">
         <div style="font-size:2.5rem; margin-bottom:0.5rem;">📈</div>
-        <div style="font-size:0.9rem; font-weight:500;">Press the button above to scan the top 50 S&P 500 stocks for crash recovery signals.</div>
+        <div style="font-size:0.9rem; font-weight:500;">Press the button above to scan the top 200 S&P 500 stocks for crash recovery signals.</div>
         <div style="font-size:0.75rem; margin-top:0.8rem; color:#4b5563;">
             <strong>How it works:</strong><br>
             1️⃣ Detects 10%+ single-day crashes<br>

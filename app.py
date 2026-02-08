@@ -52,6 +52,17 @@ def init_db():
             PRIMARY KEY (ticker, crash_date)
         )
     """)
+    c.execute("""
+        CREATE TABLE IF NOT EXISTS tracked_signals (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            ticker TEXT NOT NULL,
+            signal_price REAL NOT NULL,
+            signal_date TEXT NOT NULL,
+            signal_type TEXT NOT NULL,
+            created_at TEXT NOT NULL,
+            UNIQUE(ticker, signal_date, signal_type)
+        )
+    """)
     conn.commit()
     conn.close()
 
@@ -85,6 +96,45 @@ def get_stored_crash_events():
     rows = c.fetchall()
     conn.close()
     return {(r[0], r[1]): {"crash_low": r[2], "drop_pct": r[3], "stability_days": r[4], "stability_confirmed": r[5]} for r in rows}
+
+
+def save_tracked_signal(ticker, signal_price, signal_date, signal_type):
+    conn = sqlite3.connect(DB_PATH)
+    c = conn.cursor()
+    c.execute("""
+        INSERT OR IGNORE INTO tracked_signals (ticker, signal_price, signal_date, signal_type, created_at)
+        VALUES (?, ?, ?, ?, ?)
+    """, (ticker, signal_price, signal_date, signal_type, datetime.now().isoformat()))
+    conn.commit()
+    conn.close()
+
+
+def get_tracked_signals():
+    conn = sqlite3.connect(DB_PATH)
+    c = conn.cursor()
+    c.execute("SELECT id, ticker, signal_price, signal_date, signal_type, created_at FROM tracked_signals ORDER BY created_at DESC")
+    rows = c.fetchall()
+    conn.close()
+    return [{"id": r[0], "ticker": r[1], "signal_price": r[2], "signal_date": r[3], "signal_type": r[4], "created_at": r[5]} for r in rows]
+
+
+def delete_tracked_signal(signal_id):
+    conn = sqlite3.connect(DB_PATH)
+    c = conn.cursor()
+    c.execute("DELETE FROM tracked_signals WHERE id = ?", (signal_id,))
+    conn.commit()
+    conn.close()
+
+
+def get_live_price(ticker):
+    try:
+        stock = yf.Ticker(ticker)
+        hist = stock.history(period="5d")
+        if hist.empty:
+            return None
+        return round(hist["Close"].iloc[-1], 2)
+    except Exception:
+        return None
 
 
 def get_vix():
@@ -563,6 +613,66 @@ st.markdown("""
         padding-top: 1rem;
         max-width: 480px;
     }
+
+    .section-title.gold {
+        color: #f59e0b;
+        border-color: #b45309;
+    }
+
+    .tracker-card {
+        background: linear-gradient(135deg, #1a1710 0%, #1a1508 100%);
+        border: 1px solid #b45309;
+        border-radius: 12px;
+        padding: 1rem;
+        margin-bottom: 0.75rem;
+    }
+
+    .tracker-card .ticker {
+        font-size: 1.2rem;
+        font-weight: 700;
+        color: #f59e0b;
+    }
+
+    .tracker-card .price {
+        font-size: 1rem;
+        font-weight: 600;
+        color: #e5e7eb;
+    }
+
+    .tracker-card .detail {
+        font-size: 0.78rem;
+        color: #9ca3af;
+        margin-top: 0.3rem;
+    }
+
+    .tracker-card .pct-up {
+        color: #4ade80;
+        font-weight: 700;
+        font-size: 1.1rem;
+    }
+
+    .tracker-card .pct-down {
+        color: #ef4444;
+        font-weight: 700;
+        font-size: 1.1rem;
+    }
+
+    .tracker-card .pct-flat {
+        color: #9ca3af;
+        font-weight: 700;
+        font-size: 1.1rem;
+    }
+
+    .badge-type {
+        display: inline-block;
+        background: #78350f;
+        color: #f59e0b;
+        padding: 2px 8px;
+        border-radius: 6px;
+        font-size: 0.65rem;
+        font-weight: 600;
+        margin-top: 0.3rem;
+    }
 </style>
 """, unsafe_allow_html=True)
 
@@ -593,6 +703,12 @@ if scan_clicked:
         "errors": errors
     }
     st.session_state.last_scan = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+
+    today = datetime.now().strftime("%Y-%m-%d")
+    for s in signals:
+        save_tracked_signal(s["ticker"], s["current_price"], today, "Crash Recovery")
+    for b in ath_buy_zone:
+        save_tracked_signal(b["ticker"], b["current_price"], today, "Post-Pullback Buy")
 
 if st.session_state.scan_results:
     results = st.session_state.scan_results
@@ -783,6 +899,80 @@ else:
             3️⃣ Verifies VIX ≥ 25 (elevated fear)<br>
             4️⃣ Confirms price near 200-day MA
         </div>
+    </div>
+    """, unsafe_allow_html=True)
+
+init_db()
+tracked = get_tracked_signals()
+
+st.markdown('<div class="section-title gold">📊 SIGNAL PERFORMANCE TRACKER</div>', unsafe_allow_html=True)
+st.markdown("""
+<div style="color:#6b7280; font-size:0.75rem; margin:-0.5rem 0 0.75rem 0; line-height:1.4;">
+    Every buy signal (Active Buy and Post-Pullback Buy Zone) is automatically saved here. 
+    Each time you load this page, <strong>live prices are fetched</strong> and the % change from the 
+    signal price is calculated. Remove signals you no longer want to track with the delete button.
+</div>
+""", unsafe_allow_html=True)
+
+if tracked:
+    unique_tickers = list(set(t["ticker"] for t in tracked))
+    live_prices = {}
+    with st.spinner("Fetching live prices for tracked signals..."):
+        for ticker in unique_tickers:
+            live_prices[ticker] = get_live_price(ticker)
+
+    delete_id = None
+    for t in tracked:
+        current = live_prices.get(t["ticker"])
+        if current is not None:
+            pct_change = ((current - t["signal_price"]) / t["signal_price"]) * 100
+            pct_change_rounded = round(pct_change, 2)
+            if pct_change > 0:
+                pct_class = "pct-up"
+                pct_display = f"+{pct_change_rounded}%"
+                arrow = "▲"
+            elif pct_change < 0:
+                pct_class = "pct-down"
+                pct_display = f"{pct_change_rounded}%"
+                arrow = "▼"
+            else:
+                pct_class = "pct-flat"
+                pct_display = "0.00%"
+                arrow = "—"
+            current_display = f"${current}"
+        else:
+            pct_class = "pct-flat"
+            pct_display = "N/A"
+            arrow = "?"
+            current_display = "N/A"
+
+        type_label = t["signal_type"]
+
+        st.markdown(f"""
+        <div class="tracker-card">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+                <span class="ticker">{t['ticker']}</span>
+                <span class="{pct_class}">{arrow} {pct_display}</span>
+            </div>
+            <div class="detail">
+                Signal Price: ${t['signal_price']} ({t['signal_date']}) &nbsp;|&nbsp;
+                Now: {current_display}
+            </div>
+            <span class="badge-type">{type_label}</span>
+        </div>
+        """, unsafe_allow_html=True)
+
+        if st.button(f"🗑️ Remove {t['ticker']} ({t['signal_date']})", key=f"del_{t['id']}"):
+            delete_id = t["id"]
+
+    if delete_id is not None:
+        delete_tracked_signal(delete_id)
+        st.rerun()
+else:
+    st.markdown("""
+    <div class="no-signals">
+        No tracked signals yet.<br>
+        <span style="font-size:0.8rem;">Run a scan — any Active Buy Signals or Post-Pullback Buy Zone picks will be saved here automatically and tracked over time.</span>
     </div>
     """, unsafe_allow_html=True)
 

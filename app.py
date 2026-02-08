@@ -115,16 +115,57 @@ def check_stability(hist, crash_date_str, crash_low):
     return min(consecutive, len(first_5)), stability_confirmed
 
 
+def check_ath_pullback(hist):
+    if len(hist) < 50:
+        return None
+
+    current_price = hist["Close"].iloc[-1]
+    ath = hist["Close"].max()
+    ath_date = hist["Close"].idxmax().strftime("%Y-%m-%d")
+    pct_from_ath = ((current_price - ath) / ath) * 100
+    ma_50 = hist["Close"].rolling(window=50).mean().iloc[-1]
+
+    near_ath = pct_from_ath >= -3
+    pullback_zone = -15 <= pct_from_ath <= -5
+    above_50ma = current_price > ma_50
+
+    if near_ath:
+        return {
+            "status": "near_ath",
+            "ath": round(ath, 2),
+            "ath_date": ath_date,
+            "pct_from_ath": round(pct_from_ath, 2),
+            "ma_50": round(ma_50, 2),
+            "above_50ma": above_50ma
+        }
+    elif pullback_zone and above_50ma:
+        return {
+            "status": "buy_zone",
+            "ath": round(ath, 2),
+            "ath_date": ath_date,
+            "pct_from_ath": round(pct_from_ath, 2),
+            "ma_50": round(ma_50, 2),
+            "above_50ma": above_50ma
+        }
+
+    return None
+
+
 def scan_ticker(ticker, stored_events):
     try:
         stock = yf.Ticker(ticker)
         hist = stock.history(period="1y")
         if hist.empty or len(hist) < 200:
-            return None, None
+            return None, None, None
 
         last_30 = hist.tail(30)
         current_price = hist["Close"].iloc[-1]
         ma_200 = hist["Close"].rolling(window=200).mean().iloc[-1]
+
+        ath_info = check_ath_pullback(hist)
+        if ath_info:
+            ath_info["ticker"] = ticker
+            ath_info["current_price"] = round(current_price, 2)
 
         new_crash_events = []
         for i in range(1, len(last_30)):
@@ -152,7 +193,7 @@ def scan_ticker(ticker, stored_events):
                 save_crash_event(ticker, event["crash_date"], event["crash_low"], event["drop_pct"])
 
         if not all_events:
-            return None, None
+            return None, None, ath_info
 
         results = []
         for crash_date_str, event_data in all_events.items():
@@ -175,10 +216,10 @@ def scan_ticker(ticker, stored_events):
                 "within_200ma": within_200ma
             })
 
-        return results, None
+        return results, None, ath_info
 
     except Exception as e:
-        return None, f"{ticker}: {str(e)}"
+        return None, f"{ticker}: {str(e)}", None
 
 
 def run_scan():
@@ -195,6 +236,8 @@ def run_scan():
 
     all_signals = []
     all_pending = []
+    ath_near = []
+    ath_buy_zone = []
     errors = []
 
     if vix_error:
@@ -206,9 +249,14 @@ def run_scan():
         progress_bar.progress(progress, text=f"Scanning {ticker}... ({idx + 1}/{total})")
         status_text.markdown(f"**Analyzing {ticker}**")
 
-        result, error = scan_ticker(ticker, stored_events)
+        result, error, ath_info = scan_ticker(ticker, stored_events)
         if error:
             errors.append(error)
+        if ath_info:
+            if ath_info["status"] == "near_ath":
+                ath_near.append(ath_info)
+            elif ath_info["status"] == "buy_zone":
+                ath_buy_zone.append(ath_info)
         if result:
             for r in result:
                 r["vix"] = vix_value
@@ -222,7 +270,7 @@ def run_scan():
     progress_bar.progress(1.0, text="Scan complete!")
     status_text.empty()
 
-    return all_signals, all_pending, vix_value, errors
+    return all_signals, all_pending, ath_near, ath_buy_zone, vix_value, errors
 
 
 st.set_page_config(
@@ -378,6 +426,90 @@ st.markdown("""
     .vix-high { color: #ef4444; }
     .vix-low { color: #4ade80; }
 
+    .ath-card {
+        background: linear-gradient(135deg, #1a0a2e 0%, #1e0a3a 100%);
+        border: 1px solid #6d28d9;
+        border-radius: 12px;
+        padding: 1rem;
+        margin-bottom: 0.75rem;
+    }
+
+    .ath-card .ticker {
+        font-size: 1.2rem;
+        font-weight: 700;
+        color: #c084fc;
+    }
+
+    .ath-card .price {
+        font-size: 1rem;
+        font-weight: 600;
+        color: #e5e7eb;
+    }
+
+    .ath-card .detail {
+        font-size: 0.78rem;
+        color: #9ca3af;
+        margin-top: 0.3rem;
+    }
+
+    .ath-card .badge-ath {
+        display: inline-block;
+        background: #4c1d95;
+        color: #c084fc;
+        padding: 2px 8px;
+        border-radius: 6px;
+        font-size: 0.7rem;
+        font-weight: 600;
+        margin-top: 0.3rem;
+    }
+
+    .buyzone-card {
+        background: linear-gradient(135deg, #0a1e2e 0%, #0a1a2e 100%);
+        border: 1px solid #0e7490;
+        border-radius: 12px;
+        padding: 1rem;
+        margin-bottom: 0.75rem;
+    }
+
+    .buyzone-card .ticker {
+        font-size: 1.2rem;
+        font-weight: 700;
+        color: #22d3ee;
+    }
+
+    .buyzone-card .price {
+        font-size: 1rem;
+        font-weight: 600;
+        color: #e5e7eb;
+    }
+
+    .buyzone-card .detail {
+        font-size: 0.78rem;
+        color: #9ca3af;
+        margin-top: 0.3rem;
+    }
+
+    .buyzone-card .badge-buy {
+        display: inline-block;
+        background: #164e63;
+        color: #22d3ee;
+        padding: 2px 8px;
+        border-radius: 6px;
+        font-size: 0.7rem;
+        font-weight: 600;
+        margin-top: 0.3rem;
+    }
+
+    .section-title.purple {
+        color: #c084fc;
+        border-color: #6d28d9;
+    }
+
+    .section-title.cyan {
+        color: #22d3ee;
+        border-color: #0e7490;
+    }
+
     .no-signals {
         text-align: center;
         color: #6b7280;
@@ -451,10 +583,12 @@ with col2:
     scan_clicked = st.button("🚀 SCAN FOR RECOVERY PICKS", use_container_width=True)
 
 if scan_clicked:
-    signals, pending, vix, errors = run_scan()
+    signals, pending, ath_near, ath_buy_zone, vix, errors = run_scan()
     st.session_state.scan_results = {
         "signals": signals,
         "pending": pending,
+        "ath_near": ath_near,
+        "ath_buy_zone": ath_buy_zone,
         "vix": vix,
         "errors": errors
     }
@@ -554,6 +688,57 @@ if st.session_state.scan_results:
         <div class="no-signals">
             No pending watchlist items found.<br>
             <span style="font-size:0.8rem;">Stocks with a 10%+ single-day drop will appear here.</span>
+        </div>
+        """, unsafe_allow_html=True)
+
+    st.markdown('<div class="section-title purple">🔮 ALL-TIME HIGH — PULLBACK RISK</div>', unsafe_allow_html=True)
+
+    if results.get("ath_near"):
+        for a in results["ath_near"]:
+            st.markdown(f"""
+            <div class="ath-card">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <span class="ticker">{a['ticker']}</span>
+                    <span class="price">${a['current_price']}</span>
+                </div>
+                <div class="detail">
+                    ATH: ${a['ath']} ({a['ath_date']}) &nbsp;|&nbsp;
+                    {a['pct_from_ath']}% from ATH &nbsp;|&nbsp;
+                    50MA: ${a['ma_50']}
+                </div>
+                <span class="badge-ath">⚠️ NEAR ALL-TIME HIGH — PULLBACK POSSIBLE</span>
+            </div>
+            """, unsafe_allow_html=True)
+    else:
+        st.markdown("""
+        <div class="no-signals">
+            No stocks near all-time highs right now.
+        </div>
+        """, unsafe_allow_html=True)
+
+    st.markdown('<div class="section-title cyan">🎯 POST-PULLBACK BUY ZONE</div>', unsafe_allow_html=True)
+
+    if results.get("ath_buy_zone"):
+        for b in results["ath_buy_zone"]:
+            st.markdown(f"""
+            <div class="buyzone-card">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <span class="ticker">{b['ticker']}</span>
+                    <span class="price">${b['current_price']}</span>
+                </div>
+                <div class="detail">
+                    ATH: ${b['ath']} ({b['ath_date']}) &nbsp;|&nbsp;
+                    {b['pct_from_ath']}% from ATH &nbsp;|&nbsp;
+                    50MA: ${b['ma_50']}
+                </div>
+                <span class="badge-buy">✅ PULLED BACK 5-15% & ABOVE 50MA — BUY OPPORTUNITY</span>
+            </div>
+            """, unsafe_allow_html=True)
+    else:
+        st.markdown("""
+        <div class="no-signals">
+            No post-pullback buy opportunities detected.<br>
+            <span style="font-size:0.8rem;">Stocks that pulled back 5-15% from ATH while holding above the 50-day MA will appear here.</span>
         </div>
         """, unsafe_allow_html=True)
 

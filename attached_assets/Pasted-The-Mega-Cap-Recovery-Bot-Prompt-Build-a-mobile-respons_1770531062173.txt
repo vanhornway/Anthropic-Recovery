@@ -1,0 +1,44 @@
+The "Mega-Cap Recovery Bot" Prompt
+"Build a mobile-responsive 'Recovery Signal Bot' using Python and Streamlit. The app must be designed for a vertical phone screen with a modern dark theme.
+
+Core Functionality:
+
+Create a large, prominent button on the home screen labeled '🚀 SCAN FOR RECOVERY PICKS'.
+
+When clicked, the agent must fetch daily data for the top 50 S&P 500 tickers (e.g., AAPL, NVDA, MSFT, AMZN, etc.) using the yfinance library.
+
+The Logic Engine:
+
+Stage 1 (Crash Detection): Identify any ticker that has suffered a single-day drop of 10% or more in the last 30 days.
+
+Stage 2 (The 5-Day Floor): For those stocks, check if they have established a 'Stability Floor'—meaning the price has not closed below the 'Crash Day Low' for 5 consecutive trading sessions.
+
+Stage 3 (Market Conditions): Verify the VIX index (symbol ^VIX). Only generate a signal if the VIX is currently ≥25.
+
+Stage 4 (Value Support): Check if the current price is within 3% of the stock's 200-day Moving Average (200MA).
+
+The UI Display:
+
+Display 'ACTIVE BUY SIGNALS' at the top in green cards. Include the ticker name, current price, and the confirmed support level.
+
+Display a 'PENDING WATCHLIST' section below for stocks that had the 10% drop but are still waiting to complete their 5-day stability window.
+
+Persistence: Use a simple SQLite database or JSON file to store the 'Crash Low' values and dates so the bot remembers them between clicks.
+
+Ensure the code handles API errors gracefully and shows a progress bar while scanning the 50 stocks."
+
+Why this prompt works for "Vibe Coding"
+Mobile-First UI: By specifying Streamlit and a vertical phone screen, the Agent will use a framework that automatically scales for your iPhone or Android browser.
+
+Persistence: A common pitfall in vibe coding is that the bot "forgets" the crash low from 3 days ago. This prompt explicitly tells the Agent to use a database to track the 5-day window.
+
+Progressive Loading: Scanning 50 stocks takes about 15–20 seconds; the progress bar requirement ensures you don't think the app has frozen.
+
+How to Run It on Your Phone
+Once Replit finishes building, click the "Run" button in the Replit interface.
+
+Click the "Web View" tab to see your app.
+
+Click the "Share" button in Replit and copy the Join Link or the Deployment URL.
+
+Open that link in your phone's browser. You can "Add to Home Screen" to use it like a native app.

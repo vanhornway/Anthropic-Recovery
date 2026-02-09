@@ -34,6 +34,66 @@ TOP_SP500 = [
     "WST", "PHM", "IR", "ZBRA", "TYL", "STE", "BAX", "ES"
 ]
 
+COMPANY_NAMES = {
+    "AAPL": "Apple", "MSFT": "Microsoft", "NVDA": "NVIDIA", "AMZN": "Amazon", "META": "Meta Platforms",
+    "GOOGL": "Alphabet A", "GOOG": "Alphabet C", "BRK-B": "Berkshire Hathaway", "LLY": "Eli Lilly",
+    "AVGO": "Broadcom", "JPM": "JPMorgan Chase", "TSLA": "Tesla", "UNH": "UnitedHealth",
+    "XOM": "ExxonMobil", "V": "Visa", "MA": "Mastercard", "PG": "Procter & Gamble",
+    "COST": "Costco", "JNJ": "Johnson & Johnson", "HD": "Home Depot", "ABBV": "AbbVie",
+    "WMT": "Walmart", "NFLX": "Netflix", "BAC": "Bank of America", "KO": "Coca-Cola",
+    "MRK": "Merck", "CVX": "Chevron", "CRM": "Salesforce", "AMD": "AMD", "PEP": "PepsiCo",
+    "LIN": "Linde", "TMO": "Thermo Fisher", "ADBE": "Adobe", "ACN": "Accenture",
+    "MCD": "McDonald's", "CSCO": "Cisco", "ABT": "Abbott Labs", "DHR": "Danaher",
+    "TXN": "Texas Instruments", "WFC": "Wells Fargo", "PM": "Philip Morris",
+    "INTC": "Intel", "CMCSA": "Comcast", "VZ": "Verizon", "NEE": "NextEra Energy",
+    "RTX": "RTX Corp", "ORCL": "Oracle", "IBM": "IBM", "QCOM": "Qualcomm", "AMGN": "Amgen",
+    "ISRG": "Intuitive Surgical", "NOW": "ServiceNow", "GE": "GE Aerospace", "INTU": "Intuit",
+    "CAT": "Caterpillar", "BKNG": "Booking Holdings", "AMAT": "Applied Materials", "T": "AT&T",
+    "AXP": "American Express", "SPGI": "S&P Global", "GS": "Goldman Sachs", "SYK": "Stryker",
+    "BLK": "BlackRock", "UBER": "Uber", "MDLZ": "Mondelez", "PLD": "Prologis",
+    "SCHW": "Charles Schwab", "LRCX": "Lam Research", "DE": "Deere & Co", "CB": "Chubb",
+    "GILD": "Gilead Sciences", "MMC": "Marsh McLennan", "ADP": "ADP", "CI": "Cigna",
+    "BMY": "Bristol-Myers Squibb", "AMT": "American Tower", "VRTX": "Vertex Pharma",
+    "MO": "Altria", "SO": "Southern Company", "DUK": "Duke Energy", "REGN": "Regeneron",
+    "ICE": "Intercontinental Exchange", "CL": "Colgate-Palmolive", "SHW": "Sherwin-Williams",
+    "CME": "CME Group", "PYPL": "PayPal", "PGR": "Progressive", "EOG": "EOG Resources",
+    "BSX": "Boston Scientific", "SNPS": "Synopsys", "APD": "Air Products", "ZTS": "Zoetis",
+    "ITW": "Illinois Tool Works", "CDNS": "Cadence Design", "NOC": "Northrop Grumman",
+    "FDX": "FedEx", "TGT": "Target", "WM": "Waste Management", "CSX": "CSX Corp",
+    "EMR": "Emerson Electric", "MCK": "McKesson", "KLAC": "KLA Corp", "USB": "U.S. Bancorp",
+    "PNC": "PNC Financial", "MAR": "Marriott", "GD": "General Dynamics", "SLB": "SLB",
+    "FCX": "Freeport-McMoRan", "AJG": "Arthur J. Gallagher", "HCA": "HCA Healthcare",
+    "WELL": "Welltower", "ROP": "Roper Technologies", "AFL": "Aflac", "GM": "General Motors",
+    "TRV": "Travelers", "NSC": "Norfolk Southern", "ORLY": "O'Reilly Auto", "OXY": "Occidental",
+    "SPG": "Simon Property", "FTNT": "Fortinet", "DLR": "Digital Realty", "MNST": "Monster Beverage",
+    "SRE": "Sempra", "PSA": "Public Storage", "AEP": "American Electric Power", "D": "Dominion Energy",
+    "KMB": "Kimberly-Clark", "CTAS": "Cintas", "HLT": "Hilton", "CARR": "Carrier Global",
+    "O": "Realty Income", "MCHP": "Microchip Technology", "BK": "Bank of New York Mellon",
+    "KMI": "Kinder Morgan", "CCI": "Crown Castle", "TEL": "TE Connectivity", "AIG": "AIG",
+    "PAYX": "Paychex", "MPC": "Marathon Petroleum", "ALL": "Allstate", "JCI": "Johnson Controls",
+    "A": "Agilent", "DHI": "D.R. Horton", "CMG": "Chipotle", "F": "Ford", "EW": "Edwards Lifesciences",
+    "LHX": "L3Harris", "GIS": "General Mills", "COF": "Capital One", "DOW": "Dow Inc",
+    "IDXX": "IDEXX Labs", "OKE": "ONEOK", "MSI": "Motorola Solutions", "NUE": "Nucor",
+    "PCAR": "PACCAR", "AZO": "AutoZone", "EA": "Electronic Arts", "BKR": "Baker Hughes",
+    "STZ": "Constellation Brands", "FAST": "Fastenal", "CTSH": "Cognizant", "PRU": "Prudential",
+    "VRSK": "Verisk", "KDP": "Keurig Dr Pepper", "PEG": "PSEG", "MSCI": "MSCI",
+    "YUM": "Yum! Brands", "FANG": "Diamondback Energy", "COR": "Cencora", "XEL": "Xcel Energy",
+    "HES": "Hess", "ED": "Consolidated Edison", "PCG": "PG&E", "WEC": "WEC Energy",
+    "AWK": "American Water Works", "EXC": "Exelon", "GEHC": "GE HealthCare", "OTIS": "Otis Worldwide",
+    "DXCM": "DexCom", "DD": "DuPont", "CTVA": "Corteva", "HAL": "Halliburton",
+    "ACGL": "Arch Capital", "ON": "ON Semiconductor", "RMD": "ResMed", "CDW": "CDW",
+    "BIIB": "Biogen", "MLM": "Martin Marietta", "ANSS": "ANSYS", "HPQ": "HP Inc",
+    "KEYS": "Keysight", "TTWO": "Take-Two Interactive", "IFF": "IFF", "DVN": "Devon Energy",
+    "PPG": "PPG Industries", "ROK": "Rockwell Automation", "WBD": "Warner Bros Discovery",
+    "TDY": "Teledyne", "TRGP": "Targa Resources", "VMC": "Vulcan Materials", "DOV": "Dover",
+    "GPN": "Global Payments", "MPWR": "Monolithic Power", "CSGP": "CoStar Group",
+    "MTD": "Mettler-Toledo", "CPAY": "Corpay", "EFX": "Equifax", "FTV": "Fortive",
+    "WAB": "Westinghouse Air Brake", "CHD": "Church & Dwight", "BR": "Broadridge",
+    "HPE": "Hewlett Packard Enterprise", "WST": "West Pharmaceutical", "PHM": "PulteGroup",
+    "IR": "Ingersoll Rand", "ZBRA": "Zebra Technologies", "TYL": "Tyler Technologies",
+    "STE": "STERIS", "BAX": "Baxter", "ES": "Eversource Energy"
+}
+
 DB_PATH = "recovery_bot.db"
 
 
@@ -707,6 +767,10 @@ if scan_clicked:
     today = datetime.now().strftime("%Y-%m-%d")
     for s in signals:
         save_tracked_signal(s["ticker"], s["current_price"], today, "Crash Recovery")
+    for p in pending:
+        save_tracked_signal(p["ticker"], p["current_price"], today, "Pending Recovery")
+    for a in ath_near:
+        save_tracked_signal(a["ticker"], a["current_price"], today, "ATH Pullback Risk")
     for b in ath_buy_zone:
         save_tracked_signal(b["ticker"], b["current_price"], today, "Post-Pullback Buy")
 
@@ -757,7 +821,7 @@ if st.session_state.scan_results:
             st.markdown(f"""
             <div class="signal-card">
                 <div style="display:flex; justify-content:space-between; align-items:center;">
-                    <span class="ticker">{s['ticker']}</span>
+                    <span class="ticker">{s['ticker']}</span> <span style="font-size:0.75rem; color:#6b7280; font-weight:400;">{COMPANY_NAMES.get(s['ticker'], '')}</span>
                     <span class="price">${s['current_price']}</span>
                 </div>
                 <div class="detail">
@@ -803,7 +867,7 @@ if st.session_state.scan_results:
             st.markdown(f"""
             <div class="pending-card">
                 <div style="display:flex; justify-content:space-between; align-items:center;">
-                    <span class="ticker">{p['ticker']}</span>
+                    <span class="ticker">{p['ticker']}</span> <span style="font-size:0.75rem; color:#6b7280; font-weight:400;">{COMPANY_NAMES.get(p['ticker'], '')}</span>
                     <span class="price">${p['current_price']}</span>
                 </div>
                 <div class="detail">
@@ -836,7 +900,7 @@ if st.session_state.scan_results:
             st.markdown(f"""
             <div class="ath-card">
                 <div style="display:flex; justify-content:space-between; align-items:center;">
-                    <span class="ticker">{a['ticker']}</span>
+                    <span class="ticker">{a['ticker']}</span> <span style="font-size:0.75rem; color:#6b7280; font-weight:400;">{COMPANY_NAMES.get(a['ticker'], '')}</span>
                     <span class="price">${a['current_price']}</span>
                 </div>
                 <div class="detail">
@@ -868,7 +932,7 @@ if st.session_state.scan_results:
             st.markdown(f"""
             <div class="buyzone-card">
                 <div style="display:flex; justify-content:space-between; align-items:center;">
-                    <span class="ticker">{b['ticker']}</span>
+                    <span class="ticker">{b['ticker']}</span> <span style="font-size:0.75rem; color:#6b7280; font-weight:400;">{COMPANY_NAMES.get(b['ticker'], '')}</span>
                     <span class="price">${b['current_price']}</span>
                 </div>
                 <div class="detail">
@@ -908,7 +972,7 @@ tracked = get_tracked_signals()
 st.markdown('<div class="section-title gold">📊 SIGNAL PERFORMANCE TRACKER</div>', unsafe_allow_html=True)
 st.markdown("""
 <div style="color:#6b7280; font-size:0.75rem; margin:-0.5rem 0 0.75rem 0; line-height:1.4;">
-    Every buy signal (Active Buy and Post-Pullback Buy Zone) is automatically saved here. 
+    All signals (Crash Recovery, Pending Recovery, ATH Pullback Risk, and Post-Pullback Buy Zone) are automatically saved here. 
     Each time you load this page, <strong>live prices are fetched</strong> and the % change from the 
     signal price is calculated. Remove signals you no longer want to track with the delete button.
 </div>
@@ -921,11 +985,22 @@ if tracked:
         for ticker in unique_tickers:
             live_prices[ticker] = get_live_price(ticker)
 
-    delete_id = None
+    enriched = []
     for t in tracked:
         current = live_prices.get(t["ticker"])
         if current is not None:
             pct_change = ((current - t["signal_price"]) / t["signal_price"]) * 100
+        else:
+            pct_change = None
+        enriched.append({**t, "current_price_live": current, "pct_change": pct_change})
+
+    enriched.sort(key=lambda x: x["pct_change"] if x["pct_change"] is not None else float('-inf'), reverse=True)
+
+    delete_id = None
+    for t in enriched:
+        current = t["current_price_live"]
+        pct_change = t["pct_change"]
+        if pct_change is not None:
             pct_change_rounded = round(pct_change, 2)
             if pct_change > 0:
                 pct_class = "pct-up"
@@ -947,6 +1022,7 @@ if tracked:
             current_display = "N/A"
 
         type_label = t["signal_type"]
+        company = COMPANY_NAMES.get(t["ticker"], "")
 
         st.markdown(f"""
         <div class="tracker-card">
@@ -954,6 +1030,7 @@ if tracked:
                 <span class="ticker">{t['ticker']}</span>
                 <span class="{pct_class}">{arrow} {pct_display}</span>
             </div>
+            <div style="font-size:0.72rem; color:#6b7280;">{company}</div>
             <div class="detail">
                 Signal Price: ${t['signal_price']} ({t['signal_date']}) &nbsp;|&nbsp;
                 Now: {current_display}

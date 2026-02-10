@@ -265,17 +265,28 @@ def scan_ticker(ticker, stored_events):
     try:
         stock = yf.Ticker(ticker)
         hist = stock.history(period="1y")
-        if hist.empty or len(hist) < 200:
-            return None, None, None
+        if hist.empty or len(hist) < 5:
+            return None, f"{ticker}: Not enough price data available", None
 
-        last_30 = hist.tail(30)
         current_price = hist["Close"].iloc[-1]
-        ma_200 = hist["Close"].rolling(window=200).mean().iloc[-1]
 
         ath_info = check_ath_pullback(hist)
         if ath_info:
             ath_info["ticker"] = ticker
             ath_info["current_price"] = round(current_price, 2)
+
+        has_enough_for_crash = len(hist) >= 30
+        has_enough_for_ma = len(hist) >= 200
+
+        if has_enough_for_ma:
+            ma_200 = hist["Close"].rolling(window=200).mean().iloc[-1]
+        else:
+            ma_200 = None
+
+        if not has_enough_for_crash:
+            return None, None, ath_info
+
+        last_30 = hist.tail(30)
 
         new_crash_events = []
         for i in range(1, len(last_30)):
@@ -305,26 +316,30 @@ def scan_ticker(ticker, stored_events):
         if not all_events:
             return None, None, ath_info
 
-        results = []
+        best_event = None
+        best_date = None
         for crash_date_str, event_data in all_events.items():
-            crash_low = event_data["crash_low"]
+            if best_date is None or crash_date_str > best_date:
+                best_date = crash_date_str
+                best_event = event_data
 
-            stability_days, stability_confirmed = check_stability(hist, crash_date_str, crash_low)
-            update_stability(ticker, crash_date_str, stability_days, stability_confirmed)
+        crash_low = best_event["crash_low"]
+        stability_days, stability_confirmed = check_stability(hist, best_date, crash_low)
+        update_stability(ticker, best_date, stability_days, stability_confirmed)
 
-            within_200ma = abs(current_price - ma_200) / ma_200 <= 0.03
+        within_200ma = ma_200 is not None and abs(current_price - ma_200) / ma_200 <= 0.03
 
-            results.append({
-                "ticker": ticker,
-                "current_price": round(current_price, 2),
-                "crash_date": crash_date_str,
-                "crash_low": crash_low,
-                "drop_pct": event_data["drop_pct"],
-                "stability_days": stability_days,
-                "stability_confirmed": stability_confirmed,
-                "ma_200": round(ma_200, 2),
-                "within_200ma": within_200ma
-            })
+        results = [{
+            "ticker": ticker,
+            "current_price": round(current_price, 2),
+            "crash_date": best_date,
+            "crash_low": crash_low,
+            "drop_pct": best_event["drop_pct"],
+            "stability_days": stability_days,
+            "stability_confirmed": stability_confirmed,
+            "ma_200": round(ma_200, 2) if ma_200 is not None else "N/A",
+            "within_200ma": within_200ma
+        }]
 
         return results, None, ath_info
 

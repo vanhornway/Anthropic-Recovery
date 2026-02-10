@@ -332,7 +332,7 @@ def scan_ticker(ticker, stored_events):
         return None, f"{ticker}: {str(e)}", None
 
 
-def run_scan():
+def run_scan_tickers(ticker_list, label=""):
     init_db()
 
     progress_bar = st.progress(0, text="Initializing scan...")
@@ -353,8 +353,8 @@ def run_scan():
     if vix_error:
         errors.append(vix_error)
 
-    total = len(TOP_SP500)
-    for idx, ticker in enumerate(TOP_SP500):
+    total = len(ticker_list)
+    for idx, ticker in enumerate(ticker_list):
         progress = (idx + 1) / total
         progress_bar.progress(progress, text=f"Scanning {ticker}... ({idx + 1}/{total})")
         status_text.markdown(f"**Analyzing {ticker}**")
@@ -383,405 +383,13 @@ def run_scan():
     return all_signals, all_pending, ath_near, ath_buy_zone, vix_value, errors
 
 
-st.set_page_config(
-    page_title="Recovery Signal Bot",
-    page_icon="🚀",
-    layout="centered",
-    initial_sidebar_state="collapsed"
-)
-
-st.markdown("""
-<style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
-
-    .stApp {
-        background-color: #0a0a0f;
-        font-family: 'Inter', sans-serif;
-    }
-
-    .main-header {
-        text-align: center;
-        padding: 1.5rem 0 0.5rem 0;
-    }
-
-    .main-header h1 {
-        font-size: 1.6rem;
-        font-weight: 800;
-        background: linear-gradient(135deg, #00d4ff, #7b2ff7);
-        -webkit-background-clip: text;
-        -webkit-text-fill-color: transparent;
-        margin-bottom: 0.2rem;
-    }
-
-    .main-header p {
-        color: #6b7280;
-        font-size: 0.85rem;
-    }
-
-    .signal-card {
-        background: linear-gradient(135deg, #0d2818 0%, #0a1f14 100%);
-        border: 1px solid #166534;
-        border-radius: 12px;
-        padding: 1rem;
-        margin-bottom: 0.75rem;
-    }
-
-    .signal-card .ticker {
-        font-size: 1.3rem;
-        font-weight: 800;
-        color: #4ade80;
-    }
-
-    .signal-card .price {
-        font-size: 1.1rem;
-        font-weight: 600;
-        color: #ffffff;
-    }
-
-    .signal-card .detail {
-        font-size: 0.78rem;
-        color: #9ca3af;
-        margin-top: 0.3rem;
-    }
-
-    .signal-card .badge {
-        display: inline-block;
-        background: #166534;
-        color: #4ade80;
-        padding: 2px 8px;
-        border-radius: 6px;
-        font-size: 0.7rem;
-        font-weight: 600;
-        margin-top: 0.3rem;
-    }
-
-    .pending-card {
-        background: linear-gradient(135deg, #1a1a2e 0%, #16162a 100%);
-        border: 1px solid #374151;
-        border-radius: 12px;
-        padding: 1rem;
-        margin-bottom: 0.75rem;
-    }
-
-    .pending-card .ticker {
-        font-size: 1.2rem;
-        font-weight: 700;
-        color: #fbbf24;
-    }
-
-    .pending-card .price {
-        font-size: 1rem;
-        font-weight: 600;
-        color: #e5e7eb;
-    }
-
-    .pending-card .detail {
-        font-size: 0.78rem;
-        color: #6b7280;
-        margin-top: 0.3rem;
-    }
-
-    .pending-card .badge-pending {
-        display: inline-block;
-        background: #78350f;
-        color: #fbbf24;
-        padding: 2px 8px;
-        border-radius: 6px;
-        font-size: 0.7rem;
-        font-weight: 600;
-        margin-top: 0.3rem;
-    }
-
-    .section-title {
-        font-size: 1rem;
-        font-weight: 700;
-        margin: 1.5rem 0 0.75rem 0;
-        padding-bottom: 0.4rem;
-        border-bottom: 2px solid;
-    }
-
-    .section-title.green {
-        color: #4ade80;
-        border-color: #166534;
-    }
-
-    .section-title.yellow {
-        color: #fbbf24;
-        border-color: #78350f;
-    }
-
-    .vix-box {
-        background: #1a1a2e;
-        border: 1px solid #374151;
-        border-radius: 10px;
-        padding: 0.8rem;
-        text-align: center;
-        margin: 0.75rem 0;
-    }
-
-    .vix-box .label {
-        color: #6b7280;
-        font-size: 0.75rem;
-        font-weight: 600;
-        text-transform: uppercase;
-        letter-spacing: 1px;
-    }
-
-    .vix-box .value {
-        font-size: 1.5rem;
-        font-weight: 800;
-        margin-top: 0.2rem;
-    }
-
-    .vix-high { color: #ef4444; }
-    .vix-low { color: #4ade80; }
-
-    .ath-card {
-        background: linear-gradient(135deg, #1a0a2e 0%, #1e0a3a 100%);
-        border: 1px solid #6d28d9;
-        border-radius: 12px;
-        padding: 1rem;
-        margin-bottom: 0.75rem;
-    }
-
-    .ath-card .ticker {
-        font-size: 1.2rem;
-        font-weight: 700;
-        color: #c084fc;
-    }
-
-    .ath-card .price {
-        font-size: 1rem;
-        font-weight: 600;
-        color: #e5e7eb;
-    }
-
-    .ath-card .detail {
-        font-size: 0.78rem;
-        color: #9ca3af;
-        margin-top: 0.3rem;
-    }
-
-    .ath-card .badge-ath {
-        display: inline-block;
-        background: #4c1d95;
-        color: #c084fc;
-        padding: 2px 8px;
-        border-radius: 6px;
-        font-size: 0.7rem;
-        font-weight: 600;
-        margin-top: 0.3rem;
-    }
-
-    .buyzone-card {
-        background: linear-gradient(135deg, #0a1e2e 0%, #0a1a2e 100%);
-        border: 1px solid #0e7490;
-        border-radius: 12px;
-        padding: 1rem;
-        margin-bottom: 0.75rem;
-    }
-
-    .buyzone-card .ticker {
-        font-size: 1.2rem;
-        font-weight: 700;
-        color: #22d3ee;
-    }
-
-    .buyzone-card .price {
-        font-size: 1rem;
-        font-weight: 600;
-        color: #e5e7eb;
-    }
-
-    .buyzone-card .detail {
-        font-size: 0.78rem;
-        color: #9ca3af;
-        margin-top: 0.3rem;
-    }
-
-    .buyzone-card .badge-buy {
-        display: inline-block;
-        background: #164e63;
-        color: #22d3ee;
-        padding: 2px 8px;
-        border-radius: 6px;
-        font-size: 0.7rem;
-        font-weight: 600;
-        margin-top: 0.3rem;
-    }
-
-    .section-title.purple {
-        color: #c084fc;
-        border-color: #6d28d9;
-    }
-
-    .section-title.cyan {
-        color: #22d3ee;
-        border-color: #0e7490;
-    }
-
-    .no-signals {
-        text-align: center;
-        color: #6b7280;
-        padding: 2rem 1rem;
-        font-size: 0.9rem;
-    }
-
-    .scan-btn-wrap {
-        text-align: center;
-        margin: 1.5rem 0;
-    }
-
-    div.stButton > button {
-        background: linear-gradient(135deg, #7b2ff7 0%, #00d4ff 100%);
-        color: white;
-        font-size: 1.1rem;
-        font-weight: 700;
-        padding: 0.9rem 2rem;
-        border: none;
-        border-radius: 12px;
-        width: 100%;
-        max-width: 400px;
-        cursor: pointer;
-        transition: all 0.3s ease;
-    }
-
-    div.stButton > button:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 8px 25px rgba(123, 47, 247, 0.4);
-    }
-
-    .info-bar {
-        background: #111827;
-        border: 1px solid #1f2937;
-        border-radius: 8px;
-        padding: 0.6rem 0.8rem;
-        margin: 0.5rem 0;
-        font-size: 0.78rem;
-        color: #9ca3af;
-    }
-
-    .stProgress > div > div > div {
-        background: linear-gradient(90deg, #7b2ff7, #00d4ff);
-    }
-
-    header[data-testid="stHeader"] {
-        background-color: #0a0a0f;
-    }
-
-    .block-container {
-        padding-top: 1rem;
-        max-width: 480px;
-    }
-
-    .section-title.gold {
-        color: #f59e0b;
-        border-color: #b45309;
-    }
-
-    .tracker-card {
-        background: linear-gradient(135deg, #1a1710 0%, #1a1508 100%);
-        border: 1px solid #b45309;
-        border-radius: 12px;
-        padding: 1rem;
-        margin-bottom: 0.75rem;
-    }
-
-    .tracker-card .ticker {
-        font-size: 1.2rem;
-        font-weight: 700;
-        color: #f59e0b;
-    }
-
-    .tracker-card .price {
-        font-size: 1rem;
-        font-weight: 600;
-        color: #e5e7eb;
-    }
-
-    .tracker-card .detail {
-        font-size: 0.78rem;
-        color: #9ca3af;
-        margin-top: 0.3rem;
-    }
-
-    .tracker-card .pct-up {
-        color: #4ade80;
-        font-weight: 700;
-        font-size: 1.1rem;
-    }
-
-    .tracker-card .pct-down {
-        color: #ef4444;
-        font-weight: 700;
-        font-size: 1.1rem;
-    }
-
-    .tracker-card .pct-flat {
-        color: #9ca3af;
-        font-weight: 700;
-        font-size: 1.1rem;
-    }
-
-    .badge-type {
-        display: inline-block;
-        background: #78350f;
-        color: #f59e0b;
-        padding: 2px 8px;
-        border-radius: 6px;
-        font-size: 0.65rem;
-        font-weight: 600;
-        margin-top: 0.3rem;
-    }
-</style>
-""", unsafe_allow_html=True)
-
-st.markdown("""
-<div class="main-header">
-    <h1>RECOVERY SIGNAL BOT</h1>
-    <p>Mega-Cap Crash Recovery Scanner</p>
-</div>
-""", unsafe_allow_html=True)
-
-if "scan_results" not in st.session_state:
-    st.session_state.scan_results = None
-if "last_scan" not in st.session_state:
-    st.session_state.last_scan = None
-
-col1, col2, col3 = st.columns([0.1, 0.8, 0.1])
-with col2:
-    scan_clicked = st.button("🚀 SCAN FOR RECOVERY PICKS", use_container_width=True)
-
-if scan_clicked:
-    signals, pending, ath_near, ath_buy_zone, vix, errors = run_scan()
-    st.session_state.scan_results = {
-        "signals": signals,
-        "pending": pending,
-        "ath_near": ath_near,
-        "ath_buy_zone": ath_buy_zone,
-        "vix": vix,
-        "errors": errors
-    }
-    st.session_state.last_scan = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-
-    today = datetime.now().strftime("%Y-%m-%d")
-    for s in signals:
-        save_tracked_signal(s["ticker"], s["current_price"], today, "Crash Recovery")
-    for p in pending:
-        save_tracked_signal(p["ticker"], p["current_price"], today, "Pending Recovery")
-    for a in ath_near:
-        save_tracked_signal(a["ticker"], a["current_price"], today, "ATH Pullback Risk")
-    for b in ath_buy_zone:
-        save_tracked_signal(b["ticker"], b["current_price"], today, "Post-Pullback Buy")
-
-if st.session_state.scan_results:
-    results = st.session_state.scan_results
+def render_scan_results(results, count_label=""):
     vix = results["vix"]
 
     st.markdown(f"""
     <div class="info-bar">
-        📊 Last scan: {st.session_state.last_scan} &nbsp;|&nbsp; 
-        Scanned: {len(TOP_SP500)} tickers
+        📊 Last scan: {results.get('scan_time', 'N/A')} &nbsp;|&nbsp; 
+        Scanned: {count_label}
     </div>
     """, unsafe_allow_html=True)
 
@@ -806,255 +414,487 @@ if st.session_state.scan_results:
     </div>
     """, unsafe_allow_html=True)
 
-    st.markdown('<div class="section-title green">🟢 ACTIVE BUY SIGNALS</div>', unsafe_allow_html=True)
-    st.markdown("""
-    <div style="color:#6b7280; font-size:0.75rem; margin:-0.5rem 0 0.75rem 0; line-height:1.4;">
-        Stocks that pass <strong>all 4 stages</strong>: (1) suffered a 10%+ single-day crash in the last 30 days, 
-        (2) held above the crash low for 5 consecutive trading sessions, 
-        (3) VIX is at 25 or higher indicating elevated market fear, and 
-        (4) current price is within 3% of the 200-day moving average. These are the strongest recovery candidates.
-    </div>
-    """, unsafe_allow_html=True)
-
-    if results["signals"]:
-        for s in results["signals"]:
-            st.markdown(f"""
-            <div class="signal-card">
-                <div style="display:flex; justify-content:space-between; align-items:center;">
-                    <span class="ticker">{s['ticker']}</span> <span style="font-size:0.75rem; color:#6b7280; font-weight:400;">{COMPANY_NAMES.get(s['ticker'], '')}</span>
-                    <span class="price">${s['current_price']}</span>
-                </div>
-                <div class="detail">
-                    Support: ${s['crash_low']} &nbsp;|&nbsp; 
-                    200MA: ${s['ma_200']} &nbsp;|&nbsp; 
-                    Drop: {s['drop_pct']}%
-                </div>
-                <div class="detail">
-                    Crash Date: {s['crash_date']}
-                </div>
-                <span class="badge">✅ ALL CONDITIONS MET</span>
-            </div>
-            """, unsafe_allow_html=True)
-    else:
+    with st.expander(f"🟢 ACTIVE BUY SIGNALS ({len(results['signals'])})", expanded=len(results['signals']) > 0):
         st.markdown("""
-        <div class="no-signals">
-            No active buy signals at this time.<br>
-            <span style="font-size:0.8rem;">All 4 conditions must be met: 10%+ crash, 5-day stability, VIX ≥ 25, within 3% of 200MA</span>
+        <div style="color:#6b7280; font-size:0.75rem; margin:0 0 0.75rem 0; line-height:1.4;">
+            Stocks that pass <strong>all 4 stages</strong>: (1) 10%+ single-day crash, 
+            (2) 5-day stability floor, (3) VIX ≥ 25, (4) within 3% of 200MA.
         </div>
         """, unsafe_allow_html=True)
-
-    st.markdown('<div class="section-title yellow">🟡 PENDING WATCHLIST</div>', unsafe_allow_html=True)
-    st.markdown("""
-    <div style="color:#6b7280; font-size:0.75rem; margin:-0.5rem 0 0.75rem 0; line-height:1.4;">
-        Stocks that had a 10%+ single-day crash but haven't met all conditions yet. 
-        They may still be building their 5-day stability floor, the VIX may be too low, 
-        or the price isn't close enough to the 200-day moving average. Watch these for potential upgrades to active signals.
-    </div>
-    """, unsafe_allow_html=True)
-
-    if results["pending"]:
-        for p in results["pending"]:
-            reasons = []
-            if not p["stability_confirmed"]:
-                reasons.append(f"Stability: {p['stability_days']}/5 days")
-            if not p["within_200ma"]:
-                reasons.append("Not near 200MA")
-            if not p["vix_above_25"]:
-                reasons.append(f"VIX too low ({p['vix']})")
-
-            reason_text = " · ".join(reasons)
-
-            st.markdown(f"""
-            <div class="pending-card">
-                <div style="display:flex; justify-content:space-between; align-items:center;">
-                    <span class="ticker">{p['ticker']}</span> <span style="font-size:0.75rem; color:#6b7280; font-weight:400;">{COMPANY_NAMES.get(p['ticker'], '')}</span>
-                    <span class="price">${p['current_price']}</span>
+        if results["signals"]:
+            for s in results["signals"]:
+                company = COMPANY_NAMES.get(s['ticker'], '')
+                st.markdown(f"""
+                <div class="signal-card">
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <span class="ticker">{s['ticker']}</span>
+                        <span class="price">${s['current_price']}</span>
+                    </div>
+                    <div style="font-size:0.72rem; color:#6b7280;">{company}</div>
+                    <div class="detail">
+                        Support: ${s['crash_low']} &nbsp;|&nbsp; 
+                        200MA: ${s['ma_200']} &nbsp;|&nbsp; 
+                        Drop: {s['drop_pct']}%
+                    </div>
+                    <div class="detail">Crash Date: {s['crash_date']}</div>
+                    <span class="badge">✅ ALL CONDITIONS MET</span>
                 </div>
-                <div class="detail">
-                    Crash Low: ${p['crash_low']} &nbsp;|&nbsp; 
-                    Drop: {p['drop_pct']}% &nbsp;|&nbsp;
-                    {p['crash_date']}
-                </div>
-                <span class="badge-pending">⏳ {reason_text}</span>
-            </div>
-            """, unsafe_allow_html=True)
-    else:
+                """, unsafe_allow_html=True)
+        else:
+            st.markdown('<div class="no-signals">No active buy signals at this time.</div>', unsafe_allow_html=True)
+
+    with st.expander(f"🟡 PENDING WATCHLIST ({len(results['pending'])})", expanded=False):
         st.markdown("""
-        <div class="no-signals">
-            No pending watchlist items found.<br>
-            <span style="font-size:0.8rem;">Stocks with a 10%+ single-day drop will appear here.</span>
+        <div style="color:#6b7280; font-size:0.75rem; margin:0 0 0.75rem 0; line-height:1.4;">
+            Stocks that had a 10%+ crash but haven't met all conditions yet.
         </div>
         """, unsafe_allow_html=True)
-
-    st.markdown('<div class="section-title purple">🔮 ALL-TIME HIGH — PULLBACK RISK</div>', unsafe_allow_html=True)
-    st.markdown("""
-    <div style="color:#6b7280; font-size:0.75rem; margin:-0.5rem 0 0.75rem 0; line-height:1.4;">
-        Stocks trading within 3% of their 52-week all-time high. When a stock is at peak levels, 
-        there's an increased chance of a pullback or correction. These are <strong>not</strong> buy signals — 
-        they're caution alerts. If a pullback does happen, they may move into the Buy Zone below.
-    </div>
-    """, unsafe_allow_html=True)
-
-    if results.get("ath_near"):
-        for a in results["ath_near"]:
-            st.markdown(f"""
-            <div class="ath-card">
-                <div style="display:flex; justify-content:space-between; align-items:center;">
-                    <span class="ticker">{a['ticker']}</span> <span style="font-size:0.75rem; color:#6b7280; font-weight:400;">{COMPANY_NAMES.get(a['ticker'], '')}</span>
-                    <span class="price">${a['current_price']}</span>
+        if results["pending"]:
+            for p in results["pending"]:
+                reasons = []
+                if not p["stability_confirmed"]:
+                    reasons.append(f"Stability: {p['stability_days']}/5 days")
+                if not p["within_200ma"]:
+                    reasons.append("Not near 200MA")
+                if not p["vix_above_25"]:
+                    reasons.append(f"VIX too low ({p['vix']})")
+                reason_text = " · ".join(reasons)
+                company = COMPANY_NAMES.get(p['ticker'], '')
+                st.markdown(f"""
+                <div class="pending-card">
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <span class="ticker">{p['ticker']}</span>
+                        <span class="price">${p['current_price']}</span>
+                    </div>
+                    <div style="font-size:0.72rem; color:#6b7280;">{company}</div>
+                    <div class="detail">
+                        Crash Low: ${p['crash_low']} &nbsp;|&nbsp; 
+                        Drop: {p['drop_pct']}% &nbsp;|&nbsp; {p['crash_date']}
+                    </div>
+                    <span class="badge-pending">⏳ {reason_text}</span>
                 </div>
-                <div class="detail">
-                    ATH: ${a['ath']} ({a['ath_date']}) &nbsp;|&nbsp;
-                    {a['pct_from_ath']}% from ATH &nbsp;|&nbsp;
-                    50MA: ${a['ma_50']}
-                </div>
-                <span class="badge-ath">⚠️ NEAR ALL-TIME HIGH — PULLBACK POSSIBLE</span>
-            </div>
-            """, unsafe_allow_html=True)
-    else:
+                """, unsafe_allow_html=True)
+        else:
+            st.markdown('<div class="no-signals">No pending watchlist items found.</div>', unsafe_allow_html=True)
+
+    ath_near_list = results.get("ath_near", [])
+    with st.expander(f"🔮 ALL-TIME HIGH — PULLBACK RISK ({len(ath_near_list)})", expanded=False):
         st.markdown("""
-        <div class="no-signals">
-            No stocks near all-time highs right now.
+        <div style="color:#6b7280; font-size:0.75rem; margin:0 0 0.75rem 0; line-height:1.4;">
+            Stocks within 3% of their all-time high — caution alerts, not buy signals.
         </div>
         """, unsafe_allow_html=True)
-
-    st.markdown('<div class="section-title cyan">🎯 POST-PULLBACK BUY ZONE</div>', unsafe_allow_html=True)
-    st.markdown("""
-    <div style="color:#6b7280; font-size:0.75rem; margin:-0.5rem 0 0.75rem 0; line-height:1.4;">
-        Stocks that recently hit an all-time high and have since pulled back 5-15%, but are still trading 
-        <strong>above their 50-day moving average</strong>. This pattern suggests the pullback may be a healthy 
-        dip rather than a deeper decline — a potential buying opportunity before the stock resumes its uptrend.
-    </div>
-    """, unsafe_allow_html=True)
-
-    if results.get("ath_buy_zone"):
-        for b in results["ath_buy_zone"]:
-            st.markdown(f"""
-            <div class="buyzone-card">
-                <div style="display:flex; justify-content:space-between; align-items:center;">
-                    <span class="ticker">{b['ticker']}</span> <span style="font-size:0.75rem; color:#6b7280; font-weight:400;">{COMPANY_NAMES.get(b['ticker'], '')}</span>
-                    <span class="price">${b['current_price']}</span>
+        if ath_near_list:
+            for a in ath_near_list:
+                company = COMPANY_NAMES.get(a['ticker'], '')
+                st.markdown(f"""
+                <div class="ath-card">
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <span class="ticker">{a['ticker']}</span>
+                        <span class="price">${a['current_price']}</span>
+                    </div>
+                    <div style="font-size:0.72rem; color:#6b7280;">{company}</div>
+                    <div class="detail">
+                        ATH: ${a['ath']} ({a['ath_date']}) &nbsp;|&nbsp;
+                        {a['pct_from_ath']}% from ATH &nbsp;|&nbsp; 50MA: ${a['ma_50']}
+                    </div>
+                    <span class="badge-ath">⚠️ NEAR ALL-TIME HIGH</span>
                 </div>
-                <div class="detail">
-                    ATH: ${b['ath']} ({b['ath_date']}) &nbsp;|&nbsp;
-                    {b['pct_from_ath']}% from ATH &nbsp;|&nbsp;
-                    50MA: ${b['ma_50']}
-                </div>
-                <span class="badge-buy">✅ PULLED BACK 5-15% & ABOVE 50MA — BUY OPPORTUNITY</span>
-            </div>
-            """, unsafe_allow_html=True)
-    else:
+                """, unsafe_allow_html=True)
+        else:
+            st.markdown('<div class="no-signals">No stocks near all-time highs.</div>', unsafe_allow_html=True)
+
+    buy_zone_list = results.get("ath_buy_zone", [])
+    with st.expander(f"🎯 POST-PULLBACK BUY ZONE ({len(buy_zone_list)})", expanded=len(buy_zone_list) > 0):
         st.markdown("""
-        <div class="no-signals">
-            No post-pullback buy opportunities detected.<br>
-            <span style="font-size:0.8rem;">Stocks that pulled back 5-15% from ATH while holding above the 50-day MA will appear here.</span>
+        <div style="color:#6b7280; font-size:0.75rem; margin:0 0 0.75rem 0; line-height:1.4;">
+            Pulled back 5-15% from ATH but still above 50-day MA — potential buy opportunities.
         </div>
         """, unsafe_allow_html=True)
+        if buy_zone_list:
+            for b in buy_zone_list:
+                company = COMPANY_NAMES.get(b['ticker'], '')
+                st.markdown(f"""
+                <div class="buyzone-card">
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <span class="ticker">{b['ticker']}</span>
+                        <span class="price">${b['current_price']}</span>
+                    </div>
+                    <div style="font-size:0.72rem; color:#6b7280;">{company}</div>
+                    <div class="detail">
+                        ATH: ${b['ath']} ({b['ath_date']}) &nbsp;|&nbsp;
+                        {b['pct_from_ath']}% from ATH &nbsp;|&nbsp; 50MA: ${b['ma_50']}
+                    </div>
+                    <span class="badge-buy">✅ BUY OPPORTUNITY</span>
+                </div>
+                """, unsafe_allow_html=True)
+        else:
+            st.markdown('<div class="no-signals">No post-pullback buy opportunities detected.</div>', unsafe_allow_html=True)
 
-else:
-    st.markdown("""
-    <div style="text-align:center; color:#6b7280; padding:2rem 1rem; margin-top:1rem;">
-        <div style="font-size:2.5rem; margin-bottom:0.5rem;">📈</div>
-        <div style="font-size:0.9rem; font-weight:500;">Press the button above to scan the top 200 S&P 500 stocks for crash recovery signals.</div>
-        <div style="font-size:0.75rem; margin-top:0.8rem; color:#4b5563;">
-            <strong>How it works:</strong><br>
-            1️⃣ Detects 10%+ single-day crashes<br>
-            2️⃣ Checks for 5-day price stability<br>
-            3️⃣ Verifies VIX ≥ 25 (elevated fear)<br>
-            4️⃣ Confirms price near 200-day MA
-        </div>
-    </div>
-    """, unsafe_allow_html=True)
 
-init_db()
-tracked = get_tracked_signals()
+st.set_page_config(
+    page_title="Recovery Signal Bot",
+    page_icon="🚀",
+    layout="centered",
+    initial_sidebar_state="collapsed"
+)
 
-st.markdown('<div class="section-title gold">📊 SIGNAL PERFORMANCE TRACKER</div>', unsafe_allow_html=True)
 st.markdown("""
-<div style="color:#6b7280; font-size:0.75rem; margin:-0.5rem 0 0.75rem 0; line-height:1.4;">
-    All signals (Crash Recovery, Pending Recovery, ATH Pullback Risk, and Post-Pullback Buy Zone) are automatically saved here. 
-    Each time you load this page, <strong>live prices are fetched</strong> and the % change from the 
-    signal price is calculated. Remove signals you no longer want to track with the delete button.
+<style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+    .stApp {
+        background-color: #0a0a0f;
+        font-family: 'Inter', sans-serif;
+    }
+
+    .main-header {
+        text-align: center;
+        padding: 1rem 0 0.3rem 0;
+    }
+
+    .main-header h1 {
+        font-size: 1.6rem;
+        font-weight: 800;
+        background: linear-gradient(135deg, #00d4ff, #7b2ff7);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        margin-bottom: 0.2rem;
+    }
+
+    .main-header p {
+        color: #6b7280;
+        font-size: 0.85rem;
+    }
+
+    .signal-card {
+        background: linear-gradient(135deg, #0d2818 0%, #0a1f14 100%);
+        border: 1px solid #166534;
+        border-radius: 12px;
+        padding: 0.85rem;
+        margin-bottom: 0.5rem;
+    }
+
+    .signal-card .ticker { font-size: 1.2rem; font-weight: 800; color: #4ade80; }
+    .signal-card .price { font-size: 1rem; font-weight: 600; color: #ffffff; }
+    .signal-card .detail { font-size: 0.75rem; color: #9ca3af; margin-top: 0.25rem; }
+    .signal-card .badge {
+        display: inline-block; background: #166534; color: #4ade80;
+        padding: 2px 8px; border-radius: 6px; font-size: 0.68rem; font-weight: 600; margin-top: 0.25rem;
+    }
+
+    .pending-card {
+        background: linear-gradient(135deg, #1a1a2e 0%, #16162a 100%);
+        border: 1px solid #374151;
+        border-radius: 12px;
+        padding: 0.85rem;
+        margin-bottom: 0.5rem;
+    }
+
+    .pending-card .ticker { font-size: 1.1rem; font-weight: 700; color: #fbbf24; }
+    .pending-card .price { font-size: 1rem; font-weight: 600; color: #e5e7eb; }
+    .pending-card .detail { font-size: 0.75rem; color: #6b7280; margin-top: 0.25rem; }
+    .pending-card .badge-pending {
+        display: inline-block; background: #78350f; color: #fbbf24;
+        padding: 2px 8px; border-radius: 6px; font-size: 0.68rem; font-weight: 600; margin-top: 0.25rem;
+    }
+
+    .vix-box {
+        background: #1a1a2e; border: 1px solid #374151; border-radius: 10px;
+        padding: 0.6rem; text-align: center; margin: 0.5rem 0;
+    }
+    .vix-box .label { color: #6b7280; font-size: 0.72rem; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; }
+    .vix-box .value { font-size: 1.4rem; font-weight: 800; margin-top: 0.15rem; }
+    .vix-high { color: #ef4444; }
+    .vix-low { color: #4ade80; }
+
+    .ath-card {
+        background: linear-gradient(135deg, #1a0a2e 0%, #1e0a3a 100%);
+        border: 1px solid #6d28d9;
+        border-radius: 12px;
+        padding: 0.85rem;
+        margin-bottom: 0.5rem;
+    }
+    .ath-card .ticker { font-size: 1.1rem; font-weight: 700; color: #c084fc; }
+    .ath-card .price { font-size: 1rem; font-weight: 600; color: #e5e7eb; }
+    .ath-card .detail { font-size: 0.75rem; color: #9ca3af; margin-top: 0.25rem; }
+    .ath-card .badge-ath {
+        display: inline-block; background: #4c1d95; color: #c084fc;
+        padding: 2px 8px; border-radius: 6px; font-size: 0.68rem; font-weight: 600; margin-top: 0.25rem;
+    }
+
+    .buyzone-card {
+        background: linear-gradient(135deg, #0a1e2e 0%, #0a1a2e 100%);
+        border: 1px solid #0e7490;
+        border-radius: 12px;
+        padding: 0.85rem;
+        margin-bottom: 0.5rem;
+    }
+    .buyzone-card .ticker { font-size: 1.1rem; font-weight: 700; color: #22d3ee; }
+    .buyzone-card .price { font-size: 1rem; font-weight: 600; color: #e5e7eb; }
+    .buyzone-card .detail { font-size: 0.75rem; color: #9ca3af; margin-top: 0.25rem; }
+    .buyzone-card .badge-buy {
+        display: inline-block; background: #164e63; color: #22d3ee;
+        padding: 2px 8px; border-radius: 6px; font-size: 0.68rem; font-weight: 600; margin-top: 0.25rem;
+    }
+
+    .no-signals {
+        text-align: center; color: #6b7280; padding: 1.5rem 1rem; font-size: 0.85rem;
+    }
+
+    div.stButton > button {
+        background: linear-gradient(135deg, #7b2ff7 0%, #00d4ff 100%);
+        color: white; font-size: 1rem; font-weight: 700;
+        padding: 0.75rem 1.5rem; border: none; border-radius: 12px;
+        width: 100%; max-width: 400px; cursor: pointer; transition: all 0.3s ease;
+    }
+    div.stButton > button:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 25px rgba(123, 47, 247, 0.4);
+    }
+
+    .info-bar {
+        background: #111827; border: 1px solid #1f2937; border-radius: 8px;
+        padding: 0.5rem 0.8rem; margin: 0.4rem 0; font-size: 0.75rem; color: #9ca3af;
+    }
+
+    .stProgress > div > div > div {
+        background: linear-gradient(90deg, #7b2ff7, #00d4ff);
+    }
+
+    header[data-testid="stHeader"] { background-color: #0a0a0f; }
+    .block-container { padding-top: 1rem; max-width: 520px; }
+
+    .tracker-card {
+        background: linear-gradient(135deg, #1a1710 0%, #1a1508 100%);
+        border: 1px solid #b45309;
+        border-radius: 12px;
+        padding: 0.85rem;
+        margin-bottom: 0.5rem;
+    }
+    .tracker-card .ticker { font-size: 1.1rem; font-weight: 700; color: #f59e0b; }
+    .tracker-card .detail { font-size: 0.75rem; color: #9ca3af; margin-top: 0.25rem; }
+    .tracker-card .pct-up { color: #4ade80; font-weight: 700; font-size: 1.05rem; }
+    .tracker-card .pct-down { color: #ef4444; font-weight: 700; font-size: 1.05rem; }
+    .tracker-card .pct-flat { color: #9ca3af; font-weight: 700; font-size: 1.05rem; }
+
+    .badge-type {
+        display: inline-block; background: #78350f; color: #f59e0b;
+        padding: 2px 8px; border-radius: 6px; font-size: 0.62rem; font-weight: 600; margin-top: 0.25rem;
+    }
+
+    .custom-card {
+        background: linear-gradient(135deg, #1a1a10 0%, #1a1808 100%);
+        border: 1px solid #a16207;
+        border-radius: 12px;
+        padding: 0.85rem;
+        margin-bottom: 0.5rem;
+    }
+    .custom-card .ticker { font-size: 1.1rem; font-weight: 700; color: #fbbf24; }
+    .custom-card .price { font-size: 1rem; font-weight: 600; color: #e5e7eb; }
+    .custom-card .detail { font-size: 0.75rem; color: #9ca3af; margin-top: 0.25rem; }
+
+    div[data-testid="stTabs"] button[data-baseweb="tab"] {
+        font-size: 0.8rem;
+        font-weight: 600;
+        padding: 0.5rem 0.3rem;
+    }
+
+    div[data-testid="stExpander"] summary {
+        font-size: 0.9rem;
+        font-weight: 700;
+    }
+</style>
+""", unsafe_allow_html=True)
+
+st.markdown("""
+<div class="main-header">
+    <h1>RECOVERY SIGNAL BOT</h1>
+    <p>Mega-Cap Crash Recovery Scanner</p>
 </div>
 """, unsafe_allow_html=True)
 
-if tracked:
-    unique_tickers = list(set(t["ticker"] for t in tracked))
-    live_prices = {}
-    with st.spinner("Fetching live prices for tracked signals..."):
-        for ticker in unique_tickers:
-            live_prices[ticker] = get_live_price(ticker)
+init_db()
 
-    enriched = []
-    for t in tracked:
-        current = live_prices.get(t["ticker"])
-        if current is not None:
-            pct_change = ((current - t["signal_price"]) / t["signal_price"]) * 100
-        else:
-            pct_change = None
-        enriched.append({**t, "current_price_live": current, "pct_change": pct_change})
+if "scan_results" not in st.session_state:
+    st.session_state.scan_results = None
+if "custom_results" not in st.session_state:
+    st.session_state.custom_results = None
 
-    enriched.sort(key=lambda x: x["pct_change"] if x["pct_change"] is not None else float('-inf'), reverse=True)
+tab_scan, tab_custom, tab_tracker = st.tabs(["S&P 500 Scanner", "Custom Tickers", "Performance Tracker"])
 
-    delete_id = None
-    for t in enriched:
-        current = t["current_price_live"]
-        pct_change = t["pct_change"]
-        if pct_change is not None:
-            pct_change_rounded = round(pct_change, 2)
-            if pct_change > 0:
-                pct_class = "pct-up"
-                pct_display = f"+{pct_change_rounded}%"
-                arrow = "▲"
-            elif pct_change < 0:
-                pct_class = "pct-down"
-                pct_display = f"{pct_change_rounded}%"
-                arrow = "▼"
-            else:
-                pct_class = "pct-flat"
-                pct_display = "0.00%"
-                arrow = "—"
-            current_display = f"${current}"
-        else:
-            pct_class = "pct-flat"
-            pct_display = "N/A"
-            arrow = "?"
-            current_display = "N/A"
+with tab_scan:
+    col1, col2, col3 = st.columns([0.1, 0.8, 0.1])
+    with col2:
+        scan_clicked = st.button("🚀 SCAN TOP 200 S&P 500", use_container_width=True, key="sp500_scan")
 
-        type_label = t["signal_type"]
-        company = COMPANY_NAMES.get(t["ticker"], "")
+    if scan_clicked:
+        signals, pending, ath_near, ath_buy_zone, vix, errors = run_scan_tickers(TOP_SP500)
+        scan_time = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        st.session_state.scan_results = {
+            "signals": signals, "pending": pending,
+            "ath_near": ath_near, "ath_buy_zone": ath_buy_zone,
+            "vix": vix, "errors": errors, "scan_time": scan_time
+        }
 
-        st.markdown(f"""
-        <div class="tracker-card">
-            <div style="display:flex; justify-content:space-between; align-items:center;">
-                <span class="ticker">{t['ticker']}</span>
-                <span class="{pct_class}">{arrow} {pct_display}</span>
+        today = datetime.now().strftime("%Y-%m-%d")
+        for s in signals:
+            save_tracked_signal(s["ticker"], s["current_price"], today, "Crash Recovery")
+        for p in pending:
+            save_tracked_signal(p["ticker"], p["current_price"], today, "Pending Recovery")
+        for a in ath_near:
+            save_tracked_signal(a["ticker"], a["current_price"], today, "ATH Pullback Risk")
+        for b in ath_buy_zone:
+            save_tracked_signal(b["ticker"], b["current_price"], today, "Post-Pullback Buy")
+
+    if st.session_state.scan_results:
+        render_scan_results(st.session_state.scan_results, f"{len(TOP_SP500)} S&P 500 tickers")
+    else:
+        st.markdown("""
+        <div style="text-align:center; color:#6b7280; padding:1.5rem 1rem;">
+            <div style="font-size:2rem; margin-bottom:0.4rem;">📈</div>
+            <div style="font-size:0.85rem;">Scan the top 200 S&P 500 stocks for crash recovery signals and ATH patterns.</div>
+            <div style="font-size:0.72rem; margin-top:0.5rem; color:#4b5563;">
+                1️⃣ 10%+ crash &nbsp; 2️⃣ 5-day stability &nbsp; 3️⃣ VIX ≥ 25 &nbsp; 4️⃣ Near 200MA
             </div>
-            <div style="font-size:0.72rem; color:#6b7280;">{company}</div>
-            <div class="detail">
-                Signal Price: ${t['signal_price']} ({t['signal_date']}) &nbsp;|&nbsp;
-                Now: {current_display}
-            </div>
-            <span class="badge-type">{type_label}</span>
         </div>
         """, unsafe_allow_html=True)
 
-        if st.button(f"🗑️ Remove {t['ticker']} ({t['signal_date']})", key=f"del_{t['id']}"):
-            delete_id = t["id"]
-
-    if delete_id is not None:
-        delete_tracked_signal(delete_id)
-        st.rerun()
-else:
+with tab_custom:
     st.markdown("""
-    <div class="no-signals">
-        No tracked signals yet.<br>
-        <span style="font-size:0.8rem;">Run a scan — any Active Buy Signals or Post-Pullback Buy Zone picks will be saved here automatically and tracked over time.</span>
+    <div style="color:#9ca3af; font-size:0.8rem; margin-bottom:0.5rem; line-height:1.4;">
+        Enter any stock or ETF tickers to run the same crash recovery and ATH analysis. 
+        Separate multiple tickers with commas (e.g. <strong>QQQ, SPY, ARKK, PLTR</strong>).
     </div>
     """, unsafe_allow_html=True)
 
+    custom_input = st.text_input("Enter tickers", placeholder="QQQ, SPY, ARKK, PLTR, SOFI...", label_visibility="collapsed", key="custom_ticker_input")
+
+    col1, col2, col3 = st.columns([0.1, 0.8, 0.1])
+    with col2:
+        custom_scan = st.button("🔍 ANALYZE CUSTOM TICKERS", use_container_width=True, key="custom_scan")
+
+    if custom_scan and not custom_input.strip():
+        st.warning("Please enter at least one ticker symbol above.")
+
+    if custom_scan and custom_input.strip():
+        raw_tickers = [t.strip().upper() for t in custom_input.split(",") if t.strip()]
+        if raw_tickers:
+            signals, pending, ath_near, ath_buy_zone, vix, errors = run_scan_tickers(raw_tickers, "Custom")
+            scan_time = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+            st.session_state.custom_results = {
+                "signals": signals, "pending": pending,
+                "ath_near": ath_near, "ath_buy_zone": ath_buy_zone,
+                "vix": vix, "errors": errors, "scan_time": scan_time,
+                "tickers": raw_tickers
+            }
+
+            today = datetime.now().strftime("%Y-%m-%d")
+            for s in signals:
+                save_tracked_signal(s["ticker"], s["current_price"], today, "Custom: Crash Recovery")
+            for p in pending:
+                save_tracked_signal(p["ticker"], p["current_price"], today, "Custom: Pending")
+            for a in ath_near:
+                save_tracked_signal(a["ticker"], a["current_price"], today, "Custom: ATH Risk")
+            for b in ath_buy_zone:
+                save_tracked_signal(b["ticker"], b["current_price"], today, "Custom: Buy Zone")
+
+    if st.session_state.custom_results:
+        cr = st.session_state.custom_results
+        render_scan_results(cr, f"{len(cr['tickers'])} custom tickers")
+    elif not custom_scan:
+        st.markdown("""
+        <div style="text-align:center; color:#6b7280; padding:1.5rem 1rem;">
+            <div style="font-size:2rem; margin-bottom:0.4rem;">🔍</div>
+            <div style="font-size:0.85rem;">Type in any tickers above and hit analyze.<br>Works with stocks, ETFs, and more.</div>
+        </div>
+        """, unsafe_allow_html=True)
+
+with tab_tracker:
+    st.markdown("""
+    <div style="color:#9ca3af; font-size:0.78rem; margin-bottom:0.5rem; line-height:1.4;">
+        All signals are automatically saved here. Live prices are fetched each time you open this tab.
+        Sorted by highest gain first.
+    </div>
+    """, unsafe_allow_html=True)
+
+    tracked = get_tracked_signals()
+
+    if tracked:
+        unique_tickers = list(set(t["ticker"] for t in tracked))
+        live_prices = {}
+        with st.spinner("Fetching live prices..."):
+            for ticker in unique_tickers:
+                live_prices[ticker] = get_live_price(ticker)
+
+        enriched = []
+        for t in tracked:
+            current = live_prices.get(t["ticker"])
+            if current is not None:
+                pct_change = ((current - t["signal_price"]) / t["signal_price"]) * 100
+            else:
+                pct_change = None
+            enriched.append({**t, "current_price_live": current, "pct_change": pct_change})
+
+        enriched.sort(key=lambda x: x["pct_change"] if x["pct_change"] is not None else float('-inf'), reverse=True)
+
+        delete_id = None
+        for t in enriched:
+            current = t["current_price_live"]
+            pct_change = t["pct_change"]
+            if pct_change is not None:
+                pct_change_rounded = round(pct_change, 2)
+                if pct_change > 0:
+                    pct_class = "pct-up"
+                    pct_display = f"+{pct_change_rounded}%"
+                    arrow = "▲"
+                elif pct_change < 0:
+                    pct_class = "pct-down"
+                    pct_display = f"{pct_change_rounded}%"
+                    arrow = "▼"
+                else:
+                    pct_class = "pct-flat"
+                    pct_display = "0.00%"
+                    arrow = "—"
+                current_display = f"${current}"
+            else:
+                pct_class = "pct-flat"
+                pct_display = "N/A"
+                arrow = "?"
+                current_display = "N/A"
+
+            company = COMPANY_NAMES.get(t["ticker"], "")
+
+            st.markdown(f"""
+            <div class="tracker-card">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <span class="ticker">{t['ticker']}</span>
+                    <span class="{pct_class}">{arrow} {pct_display}</span>
+                </div>
+                <div style="font-size:0.7rem; color:#6b7280;">{company}</div>
+                <div class="detail">
+                    Signal: ${t['signal_price']} ({t['signal_date']}) &nbsp;|&nbsp; Now: {current_display}
+                </div>
+                <span class="badge-type">{t['signal_type']}</span>
+            </div>
+            """, unsafe_allow_html=True)
+
+            if st.button(f"🗑️ Remove {t['ticker']} ({t['signal_date']})", key=f"del_{t['id']}"):
+                delete_id = t["id"]
+
+        if delete_id is not None:
+            delete_tracked_signal(delete_id)
+            st.rerun()
+    else:
+        st.markdown("""
+        <div class="no-signals">
+            No tracked signals yet.<br>
+            <span style="font-size:0.78rem;">Run a scan — signals will be saved here automatically.</span>
+        </div>
+        """, unsafe_allow_html=True)
+
 st.markdown("""
-<div style="text-align:center; color:#374151; font-size:0.65rem; padding:2rem 0 1rem 0;">
+<div style="text-align:center; color:#374151; font-size:0.62rem; padding:1.5rem 0 0.5rem 0;">
     Recovery Signal Bot · For educational purposes only · Not financial advice
 </div>
 """, unsafe_allow_html=True)

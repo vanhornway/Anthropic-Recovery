@@ -729,6 +729,8 @@ st.markdown("""
 </div>
 """, unsafe_allow_html=True)
 
+st.warning("⚠️ DISCLAIMER: This tool is for educational and experimental purposes only. It is NOT financial advice. Do not make investment decisions based solely on this tool. Always do your own research and consult a qualified financial advisor before investing.")
+
 init_db()
 
 if "scan_results" not in st.session_state:
